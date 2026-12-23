@@ -27,7 +27,7 @@
     return [self indexPathWithIndexes:indices length:2];
 }
 @end
-static NSUInteger opened, originalActions, dismissed, nativeInstalled;
+static NSUInteger opened, originalActions, originalWillDisplays, dismissed, nativeInstalled;
 static UIViewController *lastHost;
 void GSPresentSettings(UIViewController *host) {
     opened++;
@@ -70,6 +70,7 @@ static id MainBundle(id object, SEL selector) {
     numberOfCustomItemsInSectionAtIndex:(NSUInteger)section;
 - (id)accountMenuViewController:(id)controller customItemAtIndexPath:(id)path;
 - (void)accountMenuViewController:(id)controller performActionAtIndexPath:(id)path;
+- (void)accountMenuViewController:(id)controller willDisplayCustomItemCellAtIndexPath:(id)path;
 @end
 @implementation PHSMyAccountMenuDataSource
 - (NSUInteger)numberOfCustomSectionsForAccountMenuViewController:(id)controller {
@@ -84,6 +85,9 @@ static id MainBundle(id object, SEL selector) {
 }
 - (void)accountMenuViewController:(id)controller performActionAtIndexPath:(id)path {
     originalActions++;
+}
+- (void)accountMenuViewController:(id)controller willDisplayCustomItemCellAtIndexPath:(id)path {
+    originalWillDisplays++;
 }
 @end
 // Real code walks this session's dependency chain to identify the tagged item.
@@ -143,6 +147,10 @@ int main(void) {
         assert(opened == 1 && dismissed == 1);
         [source accountMenuViewController:controller performActionAtIndexPath:other];
         assert(originalActions == 1);
+        [source accountMenuViewController:controller willDisplayCustomItemCellAtIndexPath:own];
+        assert(originalWillDisplays == 0);
+        [source accountMenuViewController:controller willDisplayCustomItemCellAtIndexPath:other];
+        assert(originalWillDisplays == 1);
         // A delegate wrapper / detached controller can use the active-window fallback.
         [source accountMenuViewController:[NSObject new] performActionAtIndexPath:own];
         assert(opened == 2 && lastHost == nil);
