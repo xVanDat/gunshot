@@ -6,6 +6,17 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
+      runner:
+        description: 'macOS runner (non-Intel ARM64 runners often queue out after 15 min)'
+        required: false
+        type: choice
+        default: 'macos-15-intel'
+        options:
+          - macos-15-intel
+          - macos-26-intel
+          - macos-15
+          - macos-26
+          - macos-latest
       release_tag:
         description: 'Existing v* tag to rebuild and publish (leave empty for build only)'
         required: false
@@ -28,7 +39,7 @@ jobs:
       - run: python3 scripts/format.py --check
       - run: bash scripts/test-core.sh
   package:
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     strategy:
       fail-fast: false
       matrix:
@@ -63,7 +74,7 @@ jobs:
           if-no-files-found: error
   jailed-test:
     name: jailed tests
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -76,7 +87,7 @@ jobs:
         run: bash scripts/test-native.sh jailed
   jailed-build:
     name: package (jailed)
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     env:
       THEOS: ${{ github.workspace }}/.theos-sdk
     steps:
