@@ -26,7 +26,9 @@ static id MainBundle(id object, SEL selector) {
 - (NSString *)localizedStringForKey:(NSString *)key
                               value:(NSString *)value
                               table:(NSString *)table {
-    assert([key isEqual:@"OneGoogleStorageCardUnlimitedTitle"] && [table isEqual:@"OneGoogle"]);
+    assert(([key isEqual:@"OneGoogleStorageCardUnlimitedTitle"] ||
+            [key isEqual:@"OneGoogleStorageCardUnlimitedSubtitle"]) &&
+           [table isEqual:@"OneGoogle"]);
     return ResourcesReady ? @"Unlimited storage" : value;
 }
 @end

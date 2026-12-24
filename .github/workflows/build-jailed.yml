@@ -1,0 +1,46 @@
+name: Build GunshotJailed.dylib Only
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: 'macOS runner (non-Intel ARM64 runners often queue out after 15 min)'
+        required: false
+        type: choice
+        default: 'macos-15-intel'
+        options:
+          - macos-15-intel
+          - macos-26-intel
+          - macos-15
+          - macos-26
+          - macos-latest
+permissions:
+  contents: read
+jobs:
+  jailed-build:
+    name: Build GunshotJailed.dylib
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
+    env:
+      THEOS: ${{ github.workspace }}/.theos-sdk
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.0'
+      - name: Install Theos and tools
+        run: bash scripts/setup-theos.sh
+      - name: Build Go archive and GunshotJailed package
+        run: bash scripts/package.sh jailed
+      - name: Verify jailed package layout
+        run: python3 scripts/verify-package.py jailed
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GunshotJailed
+          path: |
+            packages/jailed/GunshotJailed.dylib
+            packages/jailed/gotohp-tweak-jailed.deb
+            packages/jailed/ThirdPartyNotices.txt
+          if-no-files-found: error

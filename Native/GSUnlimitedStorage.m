@@ -79,14 +79,19 @@ static NSString *GSUnlimitedTitle(void) {
     // later releases. OGLBundle is Google's own resolver in both audited IPAs.
     id bundle = ((id(*)(id, SEL))objc_msgSend)(NSClassFromString(@"OGLBundle"),
                                                NSSelectorFromString(@"oneGoogleResourceBundle"));
-    NSString *key = @"OneGoogleStorageCardUnlimitedTitle";
-    id title = [bundle isKindOfClass:NSBundle.class]
-                   ? [bundle localizedStringForKey:key value:key table:@"OneGoogle"]
-                   : nil;
-    BOOL valid = [title isKindOfClass:NSString.class] && [title length] &&
-                 ![title isEqual:@"OneGoogleStorageCardUnlimitedTitle"];
-    atomic_store(&GSStringsReady, valid);
-    return valid ? title : nil;
+    NSArray *keys =
+        @[ @"OneGoogleStorageCardUnlimitedTitle", @"OneGoogleStorageCardUnlimitedSubtitle" ];
+    for (NSString *key in keys) {
+        id title = [bundle isKindOfClass:NSBundle.class]
+                       ? [bundle localizedStringForKey:key value:key table:@"OneGoogle"]
+                       : nil;
+        if ([title isKindOfClass:NSString.class] && [title length] && ![title isEqual:key]) {
+            atomic_store(&GSStringsReady, YES);
+            return title;
+        }
+    }
+    atomic_store(&GSStringsReady, NO);
+    return nil;
 }
 static NSInteger GSStorageModelState(id object, SEL selector) {
     NSInteger original = GSOriginalModelState(object, selector);
